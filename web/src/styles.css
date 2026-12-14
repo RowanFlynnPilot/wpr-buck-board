@@ -1786,15 +1786,58 @@ img {
   }
 }
 
-@media (max-width: 479px) {
+/* On a phone the keyboard, or a host page's anchored advert, takes the screen's lower half: the
+   pop-up opens at the top, and while there's a field to fill the print is a thumbnail beside the
+   title, so the field and its button sit in the upper half. */
+@media (max-width: 599px) {
+  .deer-dialog.vote-dialog {
+    margin-top: 12px;
+    margin-bottom: auto;
+  }
+
   .vote-dialog-body {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 2.75rem 1rem 1.25rem;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.9rem;
+    padding: 1rem 1rem 1.25rem;
+  }
+
+  .vote-dialog-title {
+    padding-right: 3rem;
+    font-size: 1.4rem;
   }
 
   .vote-print {
+    padding: 4px 4px 10px;
+  }
+
+  .vote-dialog .ballot-form,
+  .vote-dialog .vote-thanks:not([role]) {
+    grid-column: 1 / -1;
+  }
+
+  .vote-dialog:not(.vote-dialog-cast) .vote-dialog-words {
+    display: contents;
+  }
+
+  .vote-dialog:not(.vote-dialog-cast) .vote-dialog-title {
+    align-self: center;
+  }
+
+  /* The vote is in: the print large again, centred, with its tick. */
+  .vote-dialog-cast .vote-dialog-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 2.75rem;
+  }
+
+  .vote-dialog-cast .vote-print {
     width: 8rem;
     justify-self: center;
+    padding: 6px 6px 18px;
+  }
+
+  .vote-dialog-cast .vote-dialog-title {
+    padding-right: 0;
+    font-size: 2.1rem;
   }
 
   .vote-dialog-cast .vote-dialog-words {
@@ -1803,6 +1846,16 @@ img {
 
   .vote-dialog-cast .actions {
     justify-content: center;
+  }
+
+  /* Two prints across: the button is the print's width, and says Vote. */
+  .finalist > .button {
+    justify-self: stretch;
+    text-align: center;
+  }
+
+  .vote-long {
+    display: none;
   }
 }
 

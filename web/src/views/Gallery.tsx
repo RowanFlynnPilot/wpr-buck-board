@@ -174,6 +174,19 @@ export function Gallery() {
                 Enter your deer
               </a>
             )}
+            {/* The ballot is a screen below the title on a phone: one tap to it. */}
+            {season.phase === "voting" && finalists.length > 0 && (
+              <button
+                type="button"
+                className="button button-blaze"
+                onClick={() => {
+                  const ballot = document.getElementById("ballot");
+                  if (ballot) void scrollIntoView(ballot);
+                }}
+              >
+                Vote for your favorite
+              </button>
+            )}
           </header>
           {front &&
             (newest ? (

@@ -14,6 +14,8 @@ export interface DeerItem {
   awardSponsor?: Sponsor;
   weekOf?: string;
   fresh?: boolean;
+  // One thing to do with this deer from its pop-up (the ballot's Vote); the pop-up closes first.
+  action?: { label: string; run: () => void };
 }
 
 // Opens a deer from the list, with what its own card adds (a band's award line, say); false when
@@ -54,6 +56,7 @@ export function DeerViewer({
       {view && item && (
         <DeerDialog
           {...item}
+          action={item.action && { label: item.action.label, run: () => (setView(null), item.action!.run()) }}
           {...(view.index === view.origin ? view.own : {})}
           share={share}
           storyFacts={storyFacts}
