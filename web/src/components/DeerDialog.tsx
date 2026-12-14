@@ -36,13 +36,15 @@ interface Props {
   browse?: { position: number; count: number; step: (by: 1 | -1) => void };
   // Photos to fetch ahead: the deer either side.
   preload?: string[];
+  // One thing to do with this deer (the ballot's Vote), ahead of Share.
+  action?: { label: string; run: () => void };
   onClose: () => void;
 }
 
 // A swipe this far across, and mostly across rather than down, turns to the next deer.
 const SWIPE = 60;
 
-export function DeerDialog({ entry, award, awardSponsor, share = false, storyFacts, weekOf, fresh, photo, browse, preload, onClose }: Props) {
+export function DeerDialog({ entry, award, awardSponsor, share = false, storyFacts, weekOf, fresh, photo, browse, preload, action, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -169,6 +171,11 @@ export function DeerDialog({ entry, award, awardSponsor, share = false, storyFac
           </p>
           {story && <p className="deer-dialog-story">{story}</p>}
           <div className="deer-dialog-foot">
+            {action && (
+              <button type="button" className="button button-blaze" onClick={action.run}>
+                {action.label}
+              </button>
+            )}
             {share && <ShareButton entry={entry} story={storyFacts && { ...storyFacts, entry }} />}
             <a className="deer-dialog-full" href={src} target="_blank" rel="noreferrer">
               Full-size photo

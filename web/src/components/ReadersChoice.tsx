@@ -118,7 +118,7 @@ export function ReadersChoice({
   const votedFor = myVote ? finalists.find((f) => f.id === myVote) : undefined;
 
   return (
-    <section className="ballot" aria-labelledby="ballot-heading">
+    <section className="ballot" id="ballot" aria-labelledby="ballot-heading">
       <div className="ballot-head">
         <h2 id="ballot-heading">Readers’ Choice</h2>
         {presenting && <SponsorCredit sponsor={presenting} placement="award-filter" lead="Grand prize from" />}
@@ -258,14 +258,28 @@ export function ReadersChoice({
       )}
 
       {/* The pop-up steps through the finalists. */}
-      <DeerViewer items={finalists.map((entry) => ({ entry }))} share storyFacts={storyFacts}>
+      {/* While the reader can still vote, a finalist's own pop-up offers the vote under its story. */}
+      <DeerViewer
+        items={finalists.map((entry) => ({
+          entry,
+          action: open && myVote === null ? { label: "Vote for this deer", run: () => pick(entry) } : undefined,
+        }))}
+        share
+        storyFacts={storyFacts}
+      >
         <PackedWall>
           {finalists.map((entry) => (
             <div key={entry.id} className={myVote === entry.id ? "finalist finalist-mine" : "finalist"}>
               <EntryCard entry={entry} share storyFacts={storyFacts} />
               {open && myVote === null && (
-                <button type="button" className="button" onClick={() => pick(entry)} disabled={busy}>
-                  Vote for this deer
+                <button
+                  type="button"
+                  className="button button-blaze"
+                  aria-label={`Vote for ${entry.hunter_name}`}
+                  onClick={() => pick(entry)}
+                  disabled={busy}
+                >
+                  Vote<span className="vote-long"> for this deer</span>
                 </button>
               )}
               {myVote === entry.id && <p className="finalist-voted">Your vote</p>}
