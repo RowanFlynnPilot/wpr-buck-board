@@ -1574,10 +1574,33 @@ img {
 }
 
 .ballot-done {
-  padding: 0.6rem 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 40rem;
+  padding: 0.7rem 0.9rem;
   border-radius: 4px;
-  background: #fff;
-  border-top: 3px solid var(--teal);
+  background: var(--teal-deep);
+  color: #fff;
+  font-weight: 600;
+}
+
+.ballot-done svg {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.ballot-done circle {
+  fill: #fff;
+}
+
+.ballot-done path {
+  fill: none;
+  stroke: var(--teal-deep);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .ballot-form {
@@ -1611,8 +1634,176 @@ img {
 }
 
 .finalist-voted {
-  color: var(--teal-deep);
+  justify-self: start;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--teal-deep);
+  color: #fff;
   font-weight: 700;
+}
+
+/* The vote's pop-up (VoteDialog): the deer as a small print beside the step in hand, and when the
+   vote is in, a tick that draws itself on the print. */
+
+.deer-dialog.vote-dialog {
+  width: min(560px, calc(100% - 24px));
+}
+
+.vote-dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  padding: 2.75rem 1.25rem 1.5rem;
+}
+
+.vote-print {
+  position: relative;
+  padding: 6px 6px 18px;
+  background: #fff;
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--line);
+  rotate: -2deg;
+}
+
+.vote-print img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 50% 30%;
+  background: var(--line);
+}
+
+.vote-dialog-words {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.vote-dialog-title {
+  font-family: var(--display);
+  font-size: 1.6rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.vote-dialog-title:focus {
+  outline: none;
+}
+
+.vote-dialog .ballot-form {
+  max-width: none;
+  padding: 0;
+  border-top: 0;
+  background: none;
+}
+
+.vote-steps {
+  color: var(--bark);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vote-thanks {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.vote-thanks-for {
+  font-size: 1.125rem;
+}
+
+.vote-thanks-share {
+  font-weight: 600;
+}
+
+.vote-thanks .actions {
+  align-items: center;
+}
+
+/* The vote is in: a teal band across the top, a bigger title, and the tick. */
+.deer-dialog.vote-dialog-cast {
+  border-top: 6px solid var(--teal);
+}
+
+.vote-dialog-cast .vote-dialog-title {
+  color: var(--teal-deep);
+  font-size: 2.1rem;
+}
+
+.vote-tick {
+  position: absolute;
+  right: -14px;
+  bottom: -14px;
+  width: 4rem;
+  height: 4rem;
+  rotate: 2deg;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+}
+
+.vote-tick-disc {
+  fill: var(--teal-deep);
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.vote-tick-mark {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 44;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vote-tick {
+    animation: vote-stamp 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  }
+
+  .vote-tick-mark {
+    animation: vote-draw 0.4s 0.3s ease-out both;
+  }
+
+  .vote-dialog-cast .vote-dialog-title,
+  .vote-dialog-cast .vote-thanks {
+    animation: deer-rise 0.35s 0.15s ease-out both;
+  }
+}
+
+@keyframes vote-stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes vote-draw {
+  from {
+    stroke-dashoffset: 44;
+  }
+}
+
+@media (max-width: 479px) {
+  .vote-dialog-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 2.75rem 1rem 1.25rem;
+  }
+
+  .vote-print {
+    width: 8rem;
+    justify-self: center;
+  }
+
+  .vote-dialog-cast .vote-dialog-words {
+    text-align: center;
+  }
+
+  .vote-dialog-cast .actions {
+    justify-content: center;
+  }
 }
 
 /* Staff: finalists, winners and the drawing */

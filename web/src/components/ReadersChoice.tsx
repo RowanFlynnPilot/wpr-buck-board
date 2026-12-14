@@ -3,6 +3,8 @@
 // vote is cast (`cast_vote`: one per person, finalists only, no throwaway inboxes; the database
 // says so in plain English when it refuses). The sign-in lives in this tab only (sessionStorage).
 // After voting closes the finalists stay up, without buttons, until the winners are announced.
+// The email, the code and the thanks are a pop-up over the deer being voted for (VoteDialog), so
+// each step is where the reader is looking, and a vote that's in can't be missed.
 import { useEffect, useState, type FormEvent } from "react";
 import { track } from "../analytics";
 import { castVote, loadBlockedDomains, loadMyVote } from "../data";
@@ -12,9 +14,15 @@ import type { GalleryEntry, Season, Sponsor } from "../types";
 import { DeerViewer } from "./DeerViewer";
 import { EntryCard } from "./EntryCard";
 import { PackedWall } from "./PackedWall";
+import { ShareButton } from "./ShareButton";
 import { SponsorCredit } from "./SponsorCredit";
+import { VoteDialog } from "./VoteDialog";
 
-type Step = "pick" | "email" | "code" | "done";
+// "refused": the code was good but the vote wasn't taken (this inbox has voted already).
+type Step = "pick" | "email" | "code" | "done" | "refused";
+
+// The full stop after a name, unless the name brings its own ("Dale K.").
+const stop = (name: string) => (name.trim().endsWith(".") ? "" : ".");
 
 export function ReadersChoice({
   season,
@@ -63,6 +71,7 @@ export function ReadersChoice({
   const pick = (entry: GalleryEntry) => {
     setChosen(entry);
     setError(null);
+    setCode("");
     setStep("email");
     track("Vote Started");
   };
@@ -101,7 +110,7 @@ export function ReadersChoice({
       // Already voted (another spelling of the same inbox, or an earlier tab): say so, and show it.
       fail(err);
       setMyVote(await loadMyVote(season.id).catch(() => null));
-      setStep("pick");
+      setStep("refused");
     }
     setBusy(false);
   };
@@ -126,65 +135,126 @@ export function ReadersChoice({
         </p>
         {votedFor && (
           <p className="ballot-done" role="status">
-            {step === "done" ? "Your vote is in: " : "You voted for "}
-            <strong>{votedFor.hunter_name}</strong>. Thanks for voting.
+            <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+              <circle cx="32" cy="32" r="30" />
+              <path d="M18 33.5 28 43l18-21" />
+            </svg>
+            <span>
+              Your vote is in: <strong>{votedFor.hunter_name}</strong>
+              {stop(votedFor.hunter_name)} Thanks for voting.
+            </span>
           </p>
         )}
       </div>
 
-      {open && chosen && step === "email" && (
-        <form className="ballot-form" onSubmit={sendCode}>
-          <h3>Vote for {chosen.hunter_name}</h3>
-          <label>
-            Your email
-            <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <span className="hint">We’ll send a 6-digit code to confirm it’s you. One vote per person.</span>
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} />
-            <span>Sign me up for Wausau Pilot &amp; Review’s free newsletter</span>
-          </label>
-          <div className="actions">
-            <button type="submit" className="button button-blaze" disabled={busy}>
-              {busy ? "Sending the code…" : "Send me a code"}
-            </button>
-            <button type="button" className="link-button" onClick={() => setStep("pick")}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
+      {chosen && step !== "pick" && (open || step === "done") && (
+        <VoteDialog
+          entry={chosen}
+          cast={step === "done"}
+          title={step === "done" ? "Your vote is in" : step === "refused" ? "That vote wasn’t counted" : `Vote for ${chosen.hunter_name}`}
+          onClose={() => {
+            setStep("pick");
+            setError(null);
+          }}
+        >
+          {step === "email" && (
+            <form className="ballot-form" onSubmit={sendCode}>
+              <p className="vote-steps">Step 1 of 2</p>
+              <label>
+                Your email
+                <input type="email" required autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+                <span className="hint">We’ll send a 6-digit code to confirm it’s you. One vote per person.</span>
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} />
+                <span>Sign me up for Wausau Pilot &amp; Review’s free newsletter</span>
+              </label>
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
+              <div className="actions">
+                <button type="submit" className="button button-blaze" disabled={busy}>
+                  {busy ? "Sending the code…" : "Send me a code"}
+                </button>
+                <button type="button" className="link-button" onClick={() => setStep("pick")}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
 
-      {open && chosen && step === "code" && (
-        <form className="ballot-form" onSubmit={confirm}>
-          <h3>Vote for {chosen.hunter_name}</h3>
-          <label>
-            The 6-digit code we sent to {email.trim()}
-            <input
-              required
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="\d{6}"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-            <span className="hint">Check your spam folder if it hasn’t arrived in a minute.</span>
-          </label>
-          <div className="actions">
-            <button type="submit" className="button button-blaze" disabled={busy}>
-              {busy ? "Casting your vote…" : "Cast my vote"}
-            </button>
-            <button type="button" className="link-button" onClick={() => setStep("email")}>
-              Use a different email
-            </button>
-          </div>
-        </form>
-      )}
+          {step === "code" && (
+            <form className="ballot-form" onSubmit={confirm}>
+              <p className="vote-steps">Step 2 of 2 · Your vote isn’t in yet</p>
+              <label>
+                The 6-digit code we sent to {email.trim()}
+                <input
+                  required
+                  autoFocus
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="\d{6}"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                />
+                <span className="hint">Check your spam folder if it hasn’t arrived in a minute.</span>
+              </label>
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
+              <div className="actions">
+                <button type="submit" className="button button-blaze" disabled={busy}>
+                  {busy ? "Casting your vote…" : "Cast my vote"}
+                </button>
+                <button type="button" className="link-button" onClick={() => setStep("email")}>
+                  Use a different email
+                </button>
+              </div>
+            </form>
+          )}
 
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+          {step === "done" && (
+            <div className="vote-thanks" role="status">
+              <p className="vote-thanks-for">
+                You voted for <strong>{chosen.hunter_name}</strong>
+                {stop(chosen.hunter_name)} Thanks for voting.
+              </p>
+              <p>
+                Voting closes {apLastDay(season.voting_close_at)}, and we’ll announce the winner {apDate(season.winners_at)}.
+              </p>
+              <p className="vote-thanks-share">Want this deer to win? Share it, and ask your friends to vote.</p>
+              <div className="actions">
+                <ShareButton entry={chosen} />
+                <button type="button" className="button" onClick={() => setStep("pick")}>
+                  Back to the board
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === "refused" && (
+            <div className="vote-thanks">
+              <p className="error" role="alert">
+                {error}
+              </p>
+              {votedFor && (
+                <p>
+                  Your vote is in for <strong>{votedFor.hunter_name}</strong>
+                  {stop(votedFor.hunter_name)}
+                </p>
+              )}
+              <div className="actions">
+                <button type="button" className="button" onClick={() => setStep("pick")}>
+                  Back to the board
+                </button>
+              </div>
+            </div>
+          )}
+        </VoteDialog>
       )}
 
       {/* The pop-up steps through the finalists. */}
